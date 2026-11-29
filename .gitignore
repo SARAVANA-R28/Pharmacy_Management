@@ -1,0 +1,12 @@
+node_modules/
+target/
+dist/
+data/
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+.playwright-mcp/
+.impeccable/
+medishop-*.png
