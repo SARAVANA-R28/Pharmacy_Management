@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './AuthContext'
 
 const isOrderStatus = (value: string): value is OrderStatus =>
   new Set(['PLACED', 'CONFIRMED', 'PACKED', 'DISPATCHED', 'DELIVERED', 'CANCELLED']).has(value)
+const localDemoEnabled = import.meta.env.DEV
 
 function Logo({ compact = false }: { compact?: boolean }) {
   return <div className="brand">
@@ -67,6 +68,7 @@ function Landing() {
   const [error, setError] = useState('')
 
   const demoLogin = async (role: 'ADMIN' | 'CUSTOMER') => {
+    if (!localDemoEnabled) return
     setError('')
     setDemoLoading(role)
     try {
@@ -91,12 +93,17 @@ function Landing() {
         <button className="button button-dark" onClick={() => navigate('/register')}>Register</button>
       </div>
     </nav>
+    <p className="demo-safety-notice" role="note">
+      <strong>Public demo only.</strong> Use fictional details; do not enter real personal, medical, prescription, address, or payment information. Checkout and delivery are simulated, and this site is not for medical advice or real pharmacy use.
+    </p>
     <section className="hero">
       <div className="hero-copy">
         <h1>Everyday care,<br/><em>within reach.</em></h1>
-        <p className="hero-lead">A complete pharmacy experience for customers and a secure, organized workspace for your team.</p>
+        <p className="hero-lead">A pharmacy shopping demonstration for customers and an organized workspace for pharmacy teams.</p>
         <div className="hero-actions">
-          <button className="button button-primary" onClick={() => setDemoOpen(true)}>Explore Demo</button>
+          {localDemoEnabled
+            ? <button className="button button-primary" onClick={() => setDemoOpen(true)}>Explore Demo</button>
+            : <button className="button button-primary" onClick={() => navigate('/register')}>Create customer account</button>}
           <button className="button button-outline" onClick={() => navigate('/medicines')}>Browse medicines</button>
         </div>
       </div>
@@ -110,11 +117,11 @@ function Landing() {
       </div>
     </section>
     <section className="trust-strip">
-      <div><strong>Verified medicines</strong><span>Quality-checked catalog</span></div>
-      <div><strong>Secure checkout</strong><span>Protected test payments</span></div>
-      <div><strong>Fast reordering</strong><span>Your history, always available</span></div>
+      <div><strong>Sample catalog</strong><span>Example products for demonstration</span></div>
+      <div><strong>Simulated checkout</strong><span>No real payment is processed</span></div>
+      <div><strong>Order tracking</strong><span>Delivery steps are admin-managed demos</span></div>
     </section>
-    {demoOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && setDemoOpen(false)}>
+    {localDemoEnabled && demoOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && setDemoOpen(false)}>
       <section className="demo-modal" role="dialog" aria-modal="true" aria-labelledby="demo-title">
         <button className="modal-close" onClick={() => setDemoOpen(false)} aria-label="Close demo panel">×</button>
         <p className="modal-kicker">Demo access</p>
@@ -166,8 +173,8 @@ function PasswordField({ label, value, onChange, autoComplete }: { label: string
 function AuthPage({ mode }: { mode: 'admin' | 'customer' }) {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const [email, setEmail] = useState(mode === 'admin' ? 'admin@medishop.local' : '')
-  const [password, setPassword] = useState(mode === 'admin' ? 'Admin@123' : '')
+  const [email, setEmail] = useState(mode === 'admin' && localDemoEnabled ? 'admin@medishop.local' : '')
+  const [password, setPassword] = useState(mode === 'admin' && localDemoEnabled ? 'Admin@123' : '')
   const [remember, setRemember] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -214,7 +221,7 @@ function AuthPage({ mode }: { mode: 'admin' | 'customer' }) {
           {loading ? 'Signing in…' : mode === 'admin' ? 'Login as Administrator' : 'Login'}
         </button>
         {mode === 'customer' && <p className="auth-switch">New to MediShop? <button type="button" onClick={() => navigate('/register')}>Create an account</button></p>}
-        {mode === 'admin' && <div className="demo-credentials"><span>Demo credentials</span><strong>admin@medishop.local</strong><strong>Admin@123</strong></div>}
+        {mode === 'admin' && localDemoEnabled && <div className="demo-credentials"><span>Local demo credentials</span><strong>admin@medishop.local</strong><strong>Admin@123</strong></div>}
       </form>
     </section>
   </main>
@@ -522,7 +529,7 @@ function ProfilePage() {
       <label className="field"><span>Age</span><input type="number" min="1" max="120" value={form.age} onChange={e=>setForm({...form,age:e.target.value})} placeholder="Optional"/></label>
       <label className="field"><span>Medical problems</span><textarea value={form.medicalProblems} onChange={e=>setForm({...form,medicalProblems:e.target.value})} placeholder="Optional. Add any health conditions you want to note for yourself."/></label>
       <label className="field"><span>Medicines you take regularly</span><textarea value={form.regularMedicines} onChange={e=>setForm({...form,regularMedicines:e.target.value})} placeholder="Optional. List medicines you want to keep track of."/></label>
-      <p className="health-privacy-note">These health details are private to your account and are not included in the admin customer list. MediShop is not a substitute for medical advice.</p>
+      <p className="health-privacy-note">Public demo only: enter fictional health details. Profile health fields are not shown in the admin customer list, but this site is not approved for real medical or personal data and is not medical advice.</p>
       <button className="button button-primary">Save profile</button>
     </form>
   </main>

@@ -46,9 +46,11 @@ export interface Order {
   statusHistory: Array<{ status: OrderStatus; changedAt: string }>
 }
 
-const API = 'http://localhost:8080'
+const configuredApi = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '')
+const API = configuredApi || (import.meta.env.DEV ? 'http://localhost:8080' : '')
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  if (!API) throw new Error('The MediShop API URL is not configured for this deployment.')
   const stored = localStorage.getItem('medishop_auth')
   const auth = stored ? JSON.parse(stored) as AuthUser : null
   const headers = new Headers(options.headers)

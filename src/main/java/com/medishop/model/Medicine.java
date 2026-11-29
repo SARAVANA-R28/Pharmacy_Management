@@ -20,8 +20,7 @@ public class Medicine {
     private LocalDate manufacturingDate;
     private LocalDate expiryDate;
     private Integer stockQuantity;
-    @Lob
-    @Column(columnDefinition = "CLOB")
+    @Column(columnDefinition = "text")
     private String imageUrl;
     private boolean prescriptionRequired;
 
