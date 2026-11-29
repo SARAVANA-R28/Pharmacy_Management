@@ -1,7 +1,7 @@
 # MediShop
 
 MediShop is a full-stack pharmacy management and shopping demonstration application.
-
+Live : https://pharmacymanagement-umber.vercel.app/
 ## Stack
 
 - Spring Boot 3.5.16
