@@ -57,6 +57,19 @@ class DemoAuthIntegrationTest {
     }
 
     @Test
+    void customerCanRegisterWithoutAnAddress() throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"New Demo Customer","email":"new.customer@example.com",
+                                "phone":"555-0100","password":"SecureDemo123","confirmPassword":"SecureDemo123"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.role").value("CUSTOMER"))
+                .andExpect(jsonPath("$.token").isNotEmpty());
+    }
+
+    @Test
     void adminCanPublishAnImageProductToTheCustomerCatalog() throws Exception {
         MvcResult login = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

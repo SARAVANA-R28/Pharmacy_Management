@@ -49,8 +49,22 @@ export interface Order {
 const configuredApi = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '')
 const API = configuredApi || (import.meta.env.DEV ? 'http://localhost:8080' : '')
 
+export const apiConfigured = Boolean(API)
+
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message)
+    this.name = 'ApiError'
+  }
+}
+
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
-  if (!API) throw new Error('The MediShop API URL is not configured for this deployment.')
+  if (!API) {
+    throw new ApiError(
+      'Account services are not connected. The site owner must set VITE_API_URL to the deployed API address in Vercel, then redeploy.',
+      0,
+    )
+  }
   const stored = localStorage.getItem('medishop_auth')
   const auth = stored ? JSON.parse(stored) as AuthUser : null
   const headers = new Headers(options.headers)
@@ -60,7 +74,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   try {
     response = await fetch(`${API}${path}`, { ...options, headers })
   } catch {
-    throw new Error('Cannot reach the MediShop server. Please make sure the backend is running.')
+    throw new ApiError('Cannot reach MediShop account services. Please try again in a moment.', 0)
   }
   if (!response.ok) {
     let message = 'The request could not be completed.'
@@ -68,8 +82,10 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
       const data = await response.json()
       message = data.message || 'The request could not be completed.'
     } catch {}
-    if (response.status === 401) throw new Error(message || 'Your session has expired. Please log in again.')
-    throw new Error(message)
+    if (response.status === 401) {
+      throw new ApiError(message || 'Your session has expired. Please log in again.', response.status)
+    }
+    throw new ApiError(message, response.status)
   }
   if (response.status === 204) return undefined as T
   return response.json()

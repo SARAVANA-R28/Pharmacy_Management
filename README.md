@@ -69,6 +69,8 @@ The frontend is a Vercel static site; the Spring Boot API and PostgreSQL databas
 
 Configure secrets in the hosting providers, not in GitHub or chat. `.env.example` lists the required variable names and placeholder values; never replace those placeholders with real secrets in a committed file. Production startup fails if the JWT secret or database settings are missing, and shared demo accounts are not created.
 
+If login or registration reports that account services are not connected, add `VITE_API_URL` in the Vercel project's **Settings → Environment Variables** using the Render web service's public HTTPS origin (for example, `https://your-api.onrender.com`), select the Production environment, and redeploy the frontend. The frontend cannot create accounts until this API URL points to a running backend.
+
 ## Validation
 
 ```powershell

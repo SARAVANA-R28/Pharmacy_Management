@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
-import { api, AuthUser, CartItem, Medicine, Order, OrderStatus } from './api'
+import { api, apiConfigured, AuthUser, CartItem, Medicine, Order, OrderStatus } from './api'
 import { AuthProvider, useAuth } from './AuthContext'
 
 const isOrderStatus = (value: string): value is OrderStatus =>
@@ -158,11 +158,17 @@ function Landing() {
   </main>
 }
 
-function PasswordField({ label, value, onChange, autoComplete }: { label: string; value: string; onChange: (v:string)=>void; autoComplete?: string }) {
+function PasswordField({ label, value, onChange, autoComplete, minLength }: {
+  label: string
+  value: string
+  onChange: (v:string)=>void
+  autoComplete?: string
+  minLength?: number
+}) {
   const [visible, setVisible] = useState(false)
   return <label className="field"><span>{label}</span>
     <div className="password-wrap">
-      <input type={visible ? 'text' : 'password'} value={value} onChange={e => onChange(e.target.value)} autoComplete={autoComplete} required />
+      <input type={visible ? 'text' : 'password'} value={value} onChange={e => onChange(e.target.value)} autoComplete={autoComplete} minLength={minLength} maxLength={72} required />
       <button type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible(v => !v)}>
         <Icon name={visible ? 'eyeOff' : 'eye'} />
       </button>
@@ -211,13 +217,14 @@ function AuthPage({ mode }: { mode: 'admin' | 'customer' }) {
       <form className="auth-form" onSubmit={submit}>
         <p className="form-kicker">{mode === 'admin' ? 'Secure administration' : 'Welcome back'}</p>
         <h1>{mode === 'admin' ? 'Administrator login' : 'Customer login'}</h1>
+        {!apiConfigured && <div className="alert error" role="alert">Account services are not connected yet. Please contact the site owner.</div>}
         {error && <div className="alert error">{error}</div>}
         <label className="field"><span>Email</span>
           <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" required />
         </label>
         <PasswordField label="Password" value={password} onChange={setPassword} autoComplete="current-password" />
         <label className="check-row"><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} /> <span>Remember me</span></label>
-        <button className="button button-primary full" disabled={loading}>
+        <button className="button button-primary full" disabled={loading || !apiConfigured}>
           {loading ? 'Signing in…' : mode === 'admin' ? 'Login as Administrator' : 'Login'}
         </button>
         {mode === 'customer' && <p className="auth-switch">New to MediShop? <button type="button" onClick={() => navigate('/register')}>Create an account</button></p>}
@@ -237,13 +244,24 @@ function RegisterPage() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
-    if (Object.values(form).some(v => !v)) { setError('Complete all required fields.'); return }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { setError('Enter a valid email address.'); return }
+    if (!apiConfigured) return
+    if ([form.fullName, form.email, form.phone, form.password, form.confirmPassword].some(v => !v.trim())) {
+      setError('Complete all required fields.')
+      return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) { setError('Enter a valid email address.'); return }
     if (form.password.length < 8) { setError('Password must contain at least 8 characters.'); return }
+    if (form.password.length > 72) { setError('Password must be 72 characters or fewer.'); return }
     if (form.password !== form.confirmPassword) { setError('Password and confirmation do not match.'); return }
     setLoading(true)
     try {
-      await register(form)
+      await register({
+        ...form,
+        fullName: form.fullName.trim(),
+        email: form.email.trim().toLowerCase(),
+        phone: form.phone.trim(),
+        address: form.address.trim(),
+      })
       navigate('/medicines')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Registration failed.')
@@ -257,18 +275,20 @@ function RegisterPage() {
       <button className="back-link" onClick={() => navigate('/')}><Icon name="back"/> Back to website</button>
       <form className="auth-form register-form" onSubmit={submit}>
         <p className="form-kicker">Create your account</p><h1>Join MediShop</h1>
-        {error && <div className="alert error">{error}</div>}
-        <label className="field"><span>Full name</span><input value={form.fullName} onChange={e=>set('fullName',e.target.value)} autoComplete="name" required /></label>
+        <p className="register-demo-note">Demo only: use fictional contact details. Do not enter real personal, medical, prescription, address, or payment information.</p>
+        {!apiConfigured && <div className="alert error" role="alert">Account services are not connected yet. Please contact the site owner.</div>}
+        {error && <div className="alert error" role="alert">{error}</div>}
+        <label className="field"><span>Full name</span><input value={form.fullName} onChange={e=>set('fullName',e.target.value)} autoComplete="name" maxLength={160} required /></label>
         <div className="field-row">
-          <label className="field"><span>Email</span><input type="email" value={form.email} onChange={e=>set('email',e.target.value)} autoComplete="email" required /></label>
-          <label className="field"><span>Phone number</span><input value={form.phone} onChange={e=>set('phone',e.target.value)} autoComplete="tel" required /></label>
+          <label className="field"><span>Email</span><input type="email" value={form.email} onChange={e=>set('email',e.target.value)} autoComplete="email" autoCapitalize="none" maxLength={254} required /></label>
+          <label className="field"><span>Phone number</span><input type="tel" value={form.phone} onChange={e=>set('phone',e.target.value)} autoComplete="tel" maxLength={40} required /></label>
         </div>
         <div className="field-row">
-          <PasswordField label="Password" value={form.password} onChange={v=>set('password',v)} autoComplete="new-password" />
-          <PasswordField label="Confirm password" value={form.confirmPassword} onChange={v=>set('confirmPassword',v)} autoComplete="new-password" />
+          <PasswordField label="Password" value={form.password} onChange={v=>set('password',v)} autoComplete="new-password" minLength={8} />
+          <PasswordField label="Confirm password" value={form.confirmPassword} onChange={v=>set('confirmPassword',v)} autoComplete="new-password" minLength={8} />
         </div>
-        <label className="field"><span>Address</span><textarea value={form.address} onChange={e=>set('address',e.target.value)} autoComplete="street-address" required /></label>
-        <button className="button button-primary full" disabled={loading}>{loading ? 'Creating account…' : 'Create account'}</button>
+        <label className="field"><span>Address <small>(optional)</small></span><textarea value={form.address} onChange={e=>set('address',e.target.value)} autoComplete="street-address" maxLength={1000} placeholder="Use a fictional address if you add one." /></label>
+        <button className="button button-primary full" disabled={loading || !apiConfigured}>{loading ? 'Creating account…' : 'Create account'}</button>
         <p className="auth-switch">Already have an account? <button type="button" onClick={() => navigate('/login/customer')}>Log in</button></p>
       </form>
     </section>

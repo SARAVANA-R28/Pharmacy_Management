@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
-import { api, AuthUser } from './api'
+import { api, ApiError, AuthUser } from './api'
 
 interface AuthContextValue {
   user: AuthUser | null
@@ -30,9 +30,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         localStorage.setItem('medishop_auth', JSON.stringify(merged))
         setUser(merged)
       })
-      .catch(() => {
-        localStorage.removeItem('medishop_auth')
-        setUser(null)
+      .catch(error => {
+        if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+          localStorage.removeItem('medishop_auth')
+          setUser(null)
+        }
       })
       .finally(() => setLoading(false))
   }, [])
